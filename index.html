@@ -12,10 +12,25 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <style>
+      *{box-sizing:border-box}body{margin:0;background:#080b12;color:#f3f5f8;font-family:'DM Sans',sans-serif}a{color:inherit;text-decoration:none}.fallback{min-height:100vh;display:flex;flex-direction:column}.bar{padding:13px 6%;border-bottom:1px solid #26303b;color:#9aa8b6;font-size:10px;letter-spacing:2px}.nav{padding:22px 6%;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #26303b}.brand{font:800 13px Manrope,sans-serif;letter-spacing:2px}.brand span{display:block;color:#8cf0d0;font-size:9px;letter-spacing:4px;margin-top:3px}.nav a:last-child,.cta{border:1px solid #8cf0d0;padding:12px 17px;border-radius:3px}.hero{width:min(1120px,88%);margin:auto;flex:1;display:flex;flex-direction:column;justify-content:center;padding:85px 0}.eyebrow{color:#8cf0d0;font-size:10px;letter-spacing:2px;font-weight:700}.hero h1{font:800 clamp(52px,8vw,88px)/1.05 Manrope,sans-serif;letter-spacing:-4px;margin:24px 0}.hero h1 span{color:#8cf0d0}.hero p{max-width:570px;color:#aab4c1;line-height:1.9;font-size:16px}.actions{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:24px}.cta{background:#8cf0d0;color:#07110f;font-weight:700}.secondary{color:#d5dce5;font-size:13px}.note{margin-top:70px;color:#7c8897;font-size:9px;letter-spacing:2px}.footer{border-top:1px solid #26303b;padding:24px 6%;color:#82909e;font-size:10px;letter-spacing:1px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}@media(max-width:600px){.nav{padding:18px 6%}.nav a:last-child{font-size:11px;padding:10px}.hero{padding:65px 0}.hero h1{letter-spacing:-2px}.hero p{font-size:14px}.note{margin-top:48px}}
+    </style>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
+    <div id="root">
+      <div class="fallback">
+        <div class="bar">INDEPENDENT DIGITAL STUDIO&nbsp;&nbsp; / &nbsp;&nbsp;BUILDING WITH PURPOSE</div>
+        <header class="nav"><div class="brand">INFINITY<span>AI TECH</span></div><a href="https://github.com/infinityaitech">Our GitHub ↗</a></header>
+        <main class="hero">
+          <div class="eyebrow">DIGITAL THAT MOVES YOU FORWARD</div>
+          <h1>Make your next<br>move <span>matter.</span></h1>
+          <p>We build thoughtful websites and digital experiences that help ambitious businesses show up with confidence.</p>
+          <div class="actions"><a class="cta" href="https://github.com/infinityaitech">Let’s build something ↗</a><a class="secondary" href="#about">Explore Infinity AI Tech →</a></div>
+          <div class="note" id="about">CLEAR THINKING. CONSIDERED DESIGN. SOLID EXECUTION.</div>
+        </main>
+        <footer class="footer"><span>© 2026 INFINITY AI TECH</span><span>INDEPENDENT DIGITAL STUDIO · ETHIOPIA</span></footer>
+      </div>
+    </div>
+    <script type="module" src="./src/main.jsx"></script>
   </body>
 </html>
