@@ -107,6 +107,10 @@ function App() {
               <h3>{project.title}</h3><p>{project.description}</p>
               <div className="tag-list">{project.tags.map(tag => <span key={tag}>{tag}</span>)}</div>
             </article>)}</div>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'20px',flexWrap:'wrap',marginTop:'34px',padding:'24px',border:'1px solid #293440',background:'#0d131d'}}>
+              <div><div className="eyebrow">FOUR INDUSTRIES / FOUR EXPERIENCES</div><h3 style={{fontFamily:'Manrope',fontSize:'20px',margin:'10px 0 5px'}}>Explore our website concepts.</h3><p style={{color:'#aab4c1',fontSize:'12px',margin:0}}>Dental · Boutique hotel · Legal · Restaurant</p></div>
+              <a className="button button-primary" href="/showcase/">View all concepts <Arrow diagonal /></a>
+            </div>
           </div>
         </section>
 
