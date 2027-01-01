@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Star Siege | Infinity Arcade</title>
+<link rel="stylesheet" href="arcade.css">
+<style>canvas{width:min(520px,100%);aspect-ratio:2/3}</style>
+</head>
+<body>
+<div class="top"><a href="./">&larr; INFINITY ARCADE</a><a href="../">STUDIO HOME</a></div>
+<main>
+<h1>Star Siege</h1>
+<p class="sub">Hold the line. A warlord arrives every fifth wave.</p>
+<canvas id="c" width="480" height="720" aria-label="Star Siege game"></canvas>
+<div class="bar"><button id="start">Start mission</button><button id="pause">Pause</button></div>
+<p class="help">Move with arrows / WASD or drag. You fire automatically. <b>B</b> or the bomb button clears the screen.</p>
+<div class="bar"><button id="bomb">Bomb</button></div>
+</main>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),W=480,H=720;
+const stars=Array.from({length:110},()=>({x:Math.random()*W,y:Math.random()*H,s:Math.random()*2+.3}));
+let ship,enemies,shots,foes,drops,sparks,score,wave,queue,spawnT,running=false,paused=false,over=false,msgT=0,keys={},drag=null;
+let best=0;try{best=+localStorage.getItem('siege-best')||0}catch{}
+function reset(){
+  ship={x:W/2,y:H-70,hp:5,power:1,shield:0,bombs:2,cool:0,hurt:0};
+  enemies=[];shots=[];foes=[];drops=[];sparks=[];score=0;wave=0;queue=[];spawnT=0;over=false;nextWave();
+}
+function nextWave(){
+  wave++;msgT=2;
+  if(wave%5===0){queue=['boss'];return}
+  queue=Array.from({length:6+wave*2},(_,i)=>wave>2&&i%5===0?'tank':wave>1&&i%3===0?'weaver':'drone');
+}
+function spawn(type){
+  const x=40+Math.random()*(W-80);
+  const e={type,x,base:x,y:-40,t:0,shot:1+Math.random()*2};
+  if(type==='drone')Object.assign(e,{r:14,hp:1+Math.floor(wave/6),vy:90+wave*5,pts:100,color:'#e0655a'});
+  if(type==='weaver')Object.assign(e,{r:15,hp:2+Math.floor(wave/5),vy:70+wave*4,pts:200,color:'#63c9b5'});
+  if(type==='tank')Object.assign(e,{r:24,hp:7+wave,vy:40+wave*2,pts:400,color:'#a58bd6'});
+  if(type==='boss')Object.assign(e,{r:58,hp:70+wave*14,vy:60,pts:5000,color:'#d4af6a',x:W/2,base:W/2});
+  e.max=e.hp;enemies.push(e);
+}
+function burst(x,y,color,n){for(let i=0;i<n;i++){const a=Math.random()*7,v=40+Math.random()*190;sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:.5+Math.random()*.4,color})}}
+function hit(){
+  if(ship.hurt>0)return;
+  if(ship.shield>0){ship.shield=0;ship.hurt=1;return}
+  ship.hp--;ship.hurt=1.4;ship.power=Math.max(1,ship.power-1);burst(ship.x,ship.y,'#fff',24);
+  if(ship.hp<=0){running=false;over=true;best=Math.max(best,score);try{localStorage.setItem('siege-best',best)}catch{};document.getElementById('start').textContent='Fly again'}
+}
+function kill(e){
+  score+=e.pts;burst(e.x,e.y,e.color,e.type==='boss'?120:18);
+  if(e.type==='boss'||Math.random()<.14){const kinds=['power','shield','heal','bomb'];drops.push({x:e.x,y:e.y,k:e.type==='boss'?'power':kinds[Math.random()*4|0]})}
+}
+function bomb(){
+  if(!running||paused||ship.bombs<1)return;
+  ship.bombs--;foes=[];
+  for(const e of enemies){e.hp-=e.type==='boss'?25:99;burst(e.x,e.y,'#f3dfae',14);if(e.hp<=0)kill(e)}
+  enemies=enemies.filter(e=>e.hp>0);
+}
+function update(dt){
+  const sp=300*dt;
+  if(keys.ArrowLeft||keys.a)ship.x-=sp;if(keys.ArrowRight||keys.d)ship.x+=sp;
+  if(keys.ArrowUp||keys.w)ship.y-=sp;if(keys.ArrowDown||keys.s)ship.y+=sp;
+  if(drag){ship.x+=(drag.x-ship.x)*Math.min(1,dt*14);ship.y+=(drag.y-50-ship.y)*Math.min(1,dt*14)}
+  ship.x=Math.max(16,Math.min(W-16,ship.x));ship.y=Math.max(120,Math.min(H-24,ship.y));
+  ship.hurt-=dt;ship.shield-=dt;ship.cool-=dt;msgT-=dt;
+  if(ship.cool<=0){
+    ship.cool=.17;
+    const fan=ship.power>=3?[-90,0,90]:[0];
+    for(const vx of fan)shots.push({x:ship.x+vx/18,y:ship.y-18,vx,vy:-620});
+    if(ship.power===2){shots.pop();shots.push({x:ship.x-9,y:ship.y-14,vx:0,vy:-620},{x:ship.x+9,y:ship.y-14,vx:0,vy:-620})}
+    if(ship.power>=4)shots.push({x:ship.x-16,y:ship.y,vx:-170,vy:-560},{x:ship.x+16,y:ship.y,vx:170,vy:-560});
+  }
+  spawnT-=dt;
+  if(queue.length&&spawnT<=0){spawn(queue.shift());spawnT=Math.max(.3,1-wave*.04)}
+  if(!queue.length&&!enemies.length)nextWave();
+  for(const e of enemies){
+    e.t+=dt;e.shot-=dt;
+    if(e.type==='boss'){
+      e.y=Math.min(150,e.y+e.vy*dt);e.x=W/2+Math.sin(e.t*.8)*(W/2-75);
+      if(e.shot<=0&&e.y>=150){
+        e.shot=Math.max(.6,1.5-wave*.03);
+        const n=14,off=e.t;
+        for(let i=0;i<n;i++){const a=off+i*Math.PI*2/n;foes.push({x:e.x,y:e.y,vx:Math.cos(a)*140,vy:Math.sin(a)*140})}
+      }
+    }else{
+      e.y+=e.vy*dt;
+      if(e.type==='weaver')e.x=e.base+Math.sin(e.t*3)*70;
+      if(e.shot<=0&&wave>1&&e.y>0&&e.y<H*.55){
+        e.shot=2.6-Math.min(1.4,wave*.08);
+        const a=Math.atan2(ship.y-e.y,ship.x-e.x),v=160+wave*5;
+        foes.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v});
+      }
+    }
+    if(Math.hypot(e.x-ship.x,e.y-ship.y)<e.r+11){hit();if(e.type!=='boss'){e.hp=0;burst(e.x,e.y,e.color,14)}}
+  }
+  for(const s of shots){
+    s.x+=s.vx*dt;s.y+=s.vy*dt;
+    for(const e of enemies){
+      if(e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<e.r+4){e.hp--;s.y=-99;burst(s.x,e.y+e.r*.5,e.color,2);if(e.hp<=0)kill(e);break}
+    }
+  }
+  for(const f of foes){f.x+=f.vx*dt;f.y+=f.vy*dt;if(Math.hypot(f.x-ship.x,f.y-ship.y)<10){hit();f.y=H+99}}
+  for(const d of drops){
+    d.y+=90*dt;
+    if(Math.hypot(d.x-ship.x,d.y-ship.y)<26){
+      if(d.k==='power')ship.power=Math.min(4,ship.power+1);
+      if(d.k==='shield')ship.shield=9;
+      if(d.k==='heal')ship.hp=Math.min(5,ship.hp+1);
+      if(d.k==='bomb')ship.bombs=Math.min(4,ship.bombs+1);
+      d.y=H+99;
+    }
+  }
+  for(const p of sparks){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt}
+  sparks=sparks.filter(p=>p.life>0);
+  shots=shots.filter(s=>s.y>-20&&s.x>0&&s.x<W);
+  foes=foes.filter(f=>f.y>-20&&f.y<H+20&&f.x>-20&&f.x<W+20);
+  drops=drops.filter(d=>d.y<H+20);
+  enemies=enemies.filter(e=>e.hp>0&&e.y<H+60);
+}
+function circle(x,y,r,color){g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+function poly(x,y,pts,color){g.fillStyle=color;g.beginPath();pts.forEach(([a,b],i)=>g[i?'lineTo':'moveTo'](x+a,y+b));g.closePath();g.fill()}
+function text(t,y,size,color){g.fillStyle=color;g.font=size+'px Georgia,serif';g.textAlign='center';g.fillText(t,W/2,y)}
+function render(dt){
+  g.fillStyle='#07070c';g.fillRect(0,0,W,H);
+  g.fillStyle='#8d8678';
+  for(const s of stars){s.y=(s.y+s.s*30*dt)%H;g.fillRect(s.x,s.y,s.s,s.s)}
+  if(!ship){text('STAR SIEGE',H/2,42,'#f3dfae');text('Press Start mission',H/2+36,18,'#a49d8f');return}
+  for(const e of enemies){
+    const r=e.r;
+    poly(e.x,e.y,e.type==='weaver'?[[0,r],[-r,0],[0,-r],[r,0]]:e.type==='drone'?[[0,r],[-r,-r],[0,-r/3],[r,-r]]:[[-r,-r/2],[0,-r],[r,-r/2],[r*.7,r*.7],[0,r],[-r*.7,r*.7]],e.color);
+    circle(e.x,e.y,r*.25,'#111');
+    if(e.max>3){g.fillStyle='#333';g.fillRect(e.x-r,e.y-r-10,r*2,4);g.fillStyle=e.color;g.fillRect(e.x-r,e.y-r-10,r*2*e.hp/e.max,4)}
+  }
+  for(const s of shots){g.fillStyle='#f3dfae';g.fillRect(s.x-2,s.y-8,4,12)}
+  for(const f of foes)circle(f.x,f.y,5,'#ff7a6b');
+  for(const d of drops){circle(d.x,d.y,13,'#d4af6a');g.fillStyle='#14110a';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText({power:'P',shield:'S',heal:'+',bomb:'B'}[d.k],d.x,d.y+5)}
+  for(const p of sparks){g.globalAlpha=Math.min(1,p.life*2);g.fillStyle=p.color;g.fillRect(p.x,p.y,3,3)}
+  g.globalAlpha=1;
+  if(ship.hp>0&&(ship.hurt<=0||(ship.hurt*12|0)%2)){
+    poly(ship.x,ship.y,[[0,-20],[16,14],[0,6],[-16,14]],'#f4f0e8');
+    poly(ship.x,ship.y,[[-5,9],[0,22],[5,9]],'#d4af6a');
+  }
+  if(ship.shield>0){g.strokeStyle='#63c9b5';g.lineWidth=2;g.beginPath();g.arc(ship.x,ship.y,26,0,7);g.stroke()}
+  g.fillStyle='#f4f0e8';g.font='15px Georgia';g.textAlign='left';g.fillText('Score '+score+'   Best '+Math.max(best,score),12,24);
+  g.textAlign='right';g.fillText('Wave '+wave,W-12,24);
+  g.textAlign='left';g.fillStyle='#e0655a';g.fillText('\u2665'.repeat(Math.max(0,ship.hp)),12,46);
+  g.fillStyle='#d4af6a';g.fillText('Bombs '+ship.bombs+'   Power '+ship.power,100,46);
+  if(running&&msgT>0)text(wave%5===0?'WARLORD INBOUND':'WAVE '+wave,H/2,32,'#f3dfae');
+  if(paused&&running)text('PAUSED',H/2+40,28,'#fff');
+  if(over){text('Mission over',H/2-10,40,'#f3dfae');text('Score '+score+' · reached wave '+wave,H/2+26,18,'#f4f0e8')}
+}
+let prev=performance.now();
+function loop(now){
+  const dt=Math.min(.033,(now-prev)/1000);prev=now;
+  if(running&&!paused)update(dt);
+  render(paused?0:dt);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+const pos=e=>{const r=c.getBoundingClientRect();return{x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height}};
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=pos(e)};
+c.onpointermove=e=>{if(drag)drag=pos(e)};
+c.onpointerup=c.onpointercancel=()=>drag=null;
+addEventListener('keydown',e=>{
+  const k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=true;
+  if(k==='b')bomb();if(k==='p')paused=!paused;
+  if(running&&(k.startsWith('Arrow')||k===' '))e.preventDefault();
+});
+addEventListener('keyup',e=>keys[e.key.length===1?e.key.toLowerCase():e.key]=false);
+addEventListener('blur',()=>{keys={};if(running)paused=true});
+document.getElementById('start').onclick=e=>{reset();running=true;paused=false;e.target.textContent='Restart';e.target.blur()};
+document.getElementById('pause').onclick=e=>{paused=!paused;e.target.blur()};
+document.getElementById('bomb').onclick=e=>{bomb();e.target.blur()};
+</script>
+</body>
+</html>

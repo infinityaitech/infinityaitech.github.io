@@ -10,6 +10,8 @@ const projects = [
     description: 'A refined digital home for a makeup artist — designed to make the work the focus and enquiries feel effortless.',
     tags: ['Brand presence', 'Portfolio', 'Mobile-first'],
     className: 'beauty',
+    photo: './photos/makeup.jpg',
+    alt: 'Makeup brushes on a white table',
     mark: 'TM',
     caption: 'Beauty, with a point of view.'
   },
@@ -20,6 +22,8 @@ const projects = [
     description: 'A warm, appetite-led café experience that brings the menu, atmosphere and story together.',
     tags: ['Hospitality', 'Menu design', 'Visual storytelling'],
     className: 'cafe',
+    photo: './photos/cafe.jpg',
+    alt: 'A café counter',
     mark: 'ZC',
     caption: 'A taste worth discovering.'
   },
@@ -30,9 +34,17 @@ const projects = [
     description: 'A content-first football experience with clear navigation, strong hierarchy and room to grow.',
     tags: ['Content layout', 'Responsive UI', 'Frontend'],
     className: 'football',
+    photo: './photos/football.jpg',
+    alt: 'Two football teams lined up before kick-off',
     mark: 'FC',
     caption: 'For the love of the game.'
   }
+];
+
+const games = [
+  { href: './arcade/chess.html', title: 'Royal Chess', text: 'Play a computer opponent with three strengths and the full rules of chess.', photo: './photos/coffee.jpg' },
+  { href: './arcade/siege.html', title: 'Star Siege', text: 'A space shooter with upgrades, shields, bombs and a warlord every fifth wave.', photo: './photos/mountains.jpg' },
+  { href: './arcade/citadel.html', title: 'Citadel Defence', text: 'Place, upgrade and sell towers to hold the gate for twenty waves.', photo: './photos/addis.jpg' }
 ];
 
 const services = [
@@ -57,6 +69,7 @@ function App() {
         <nav className={menuOpen ? 'nav nav-open' : 'nav'}>
           <a href="#services" onClick={closeMenu}>What we do</a>
           <a href="#work" onClick={closeMenu}>Selected work</a>
+          <a href="#arcade" onClick={closeMenu}>Arcade</a>
           <a href="#approach" onClick={closeMenu}>Our approach</a>
           <a className="nav-cta" href="#contact" onClick={closeMenu}>Start a project <Arrow diagonal /></a>
         </nav>
@@ -74,7 +87,8 @@ function App() {
             </div>
             <div className="hero-note"><span className="note-line" /> CLEAR THINKING. CONSIDERED DESIGN. SOLID EXECUTION.</div>
           </div>
-          <div className="hero-art" aria-label="Abstract geometric digital artwork">
+          <div className="hero-art" aria-label="A desk with a laptop and notebook, framed by geometric shapes">
+            <img className="hero-photo" src="./photos/workspace.jpg" alt="" />
             <div className="art-orbit orbit-one" />
             <div className="art-orbit orbit-two" />
             <div className="art-core"><span className="core-symbol">∞</span><span className="core-caption">IDEAS INTO<br />EXPERIENCE</span></div>
@@ -99,6 +113,7 @@ function App() {
             <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> SELECTED WORK & CONCEPTS</div><h2>Ideas, made <span className="gradient-text">visible.</span></h2></div><p className="section-intro">A look at the kinds of digital experiences we’re shaping. Some are concept explorations and works in progress.</p></div>
             <div className="project-grid">{projects.map((project) => <article className="project-card" key={project.number}>
               <div className={'project-visual ' + project.className}>
+                <img className="project-photo" src={project.photo} alt={project.alt} loading="lazy" />
                 <div className="project-visual-top"><span>{project.number} / CONCEPT</span><span className="visual-spark">✳</span></div>
                 <div className="project-monogram">{project.mark}</div><div className="project-visual-caption">{project.caption}</div>
                 <div className="visual-frame"><span /><span /><span /></div>
@@ -109,9 +124,14 @@ function App() {
             </article>)}</div>
             <div style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:'20px',flexWrap:'wrap',marginTop:'34px',padding:'24px',border:'1px solid #293440',background:'#0d131d'}}>
               <div><div className="eyebrow">FOUR INDUSTRIES / FOUR EXPERIENCES</div><h3 style={{fontFamily:'Manrope',fontSize:'20px',margin:'10px 0 5px'}}>Explore our website concepts.</h3><p style={{color:'#aab4c1',fontSize:'12px',margin:0}}>Dental · Boutique hotel · Legal · Restaurant</p></div>
-              <a className="button button-primary" href="/showcase/">View all concepts <Arrow diagonal /></a>
+              <a className="button button-primary" href="./showcase/">View all concepts <Arrow diagonal /></a>
             </div>
           </div>
+        </section>
+
+        <section className="section-shell section-block" id="arcade">
+          <div className="section-heading"><div><div className="eyebrow"><span className="eyebrow-line" /> THE ARCADE</div><h2>Built to be <span className="gradient-text">played.</span></h2></div><p className="section-intro">Original browser games written in plain JavaScript. No installs, no trackers.</p></div>
+          <div className="arcade-grid">{games.map((game) => <a className="arcade-card" href={game.href} key={game.title}><img src={game.photo} alt="" loading="lazy" /><h3>{game.title}</h3><p>{game.text}</p><span>Play now <Arrow /></span></a>)}</div>
         </section>
 
         <section className="section-shell section-block approach-section" id="approach">
@@ -124,7 +144,7 @@ function App() {
         <section className="contact-section" id="contact"><div className="section-shell contact-inner"><div className="eyebrow"><span className="eyebrow-line" /> HAVE A GOOD IDEA?</div><h2>Let’s give it<br /><span className="gradient-text">a digital home.</span></h2><p>Tell us what you’re building, what isn’t working, or what you want to make possible. We’ll take it from there.</p><a className="button button-primary" href="https://github.com/infinityaitech" target="_blank" rel="noreferrer">Connect on GitHub <Arrow diagonal /></a><div className="contact-orbit" aria-hidden="true">∞</div></div></section>
       </main>
 
-      <footer className="site-footer"><div className="section-shell footer-top"><a className="brand" href="#top"><span className="brand-mark"><span>∞</span></span><span className="brand-name">INFINITY<span>AI TECH</span></span></a><p>Thoughtful digital. Built with intention.</p><a href="#top" className="back-top">BACK TO TOP ↑</a></div><div className="section-shell footer-bottom"><span>© {new Date().getFullYear()} INFINITY AI TECH</span><span>INDEPENDENT DIGITAL STUDIO · ETHIOPIA</span><a href="https://github.com/infinityaitech" target="_blank" rel="noreferrer">GITHUB <Arrow diagonal /></a></div></footer>
+      <footer className="site-footer"><div className="section-shell footer-top"><a className="brand" href="#top"><span className="brand-mark"><span>∞</span></span><span className="brand-name">INFINITY<span>AI TECH</span></span></a><p>Thoughtful digital. Built with intention.</p><a href="https://github.com/infinityaitech/infinityaitech.github.io/blob/main/CREDITS.md" className="back-top">PHOTO CREDITS</a><a href="#top" className="back-top">BACK TO TOP ↑</a></div><div className="section-shell footer-bottom"><span>© {new Date().getFullYear()} INFINITY AI TECH</span><span>INDEPENDENT DIGITAL STUDIO · ETHIOPIA</span><a href="https://github.com/infinityaitech" target="_blank" rel="noreferrer">GITHUB <Arrow diagonal /></a></div></footer>
     </>
   );
 }

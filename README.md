@@ -16,6 +16,16 @@ These are original demonstration projects created to show our design and fronten
 - [Ember & Table — Restaurant](https://infinityaitech.github.io/showcase/ember-table/)
 - [All concepts](https://infinityaitech.github.io/showcase/)
 
+## Arcade
+
+Original browser games in plain JavaScript: [play them all](https://infinityaitech.github.io/arcade/).
+
+- **Royal Chess:** full rules (checked with move-count tests) and an alpha-beta computer opponent
+- **Star Siege:** wave shooter with upgrades and boss fights
+- **Citadel Defence:** tower defence with twenty waves
+
+Photographs are credited in [CREDITS.md](CREDITS.md).
+
 ## Capabilities demonstrated
 
 - Responsive layouts for desktop and mobile

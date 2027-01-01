@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Royal Chess | Infinity Arcade</title>
+<link rel="stylesheet" href="arcade.css">
+<style>
+#board{display:grid;grid-template-columns:repeat(8,1fr);width:min(560px,100%);margin:0 auto;border:8px solid #2b2316;box-shadow:0 30px 80px #000b}
+.sq{aspect-ratio:1;border:0;padding:0;font-size:clamp(28px,8.5vw,52px);line-height:1;background:#e9dcc0;color:#111;font-family:'Segoe UI Symbol','Noto Sans Symbols2',serif}
+.sq.d{background:#8a6a3f}
+.sq:hover{background:#d9c38e}
+.sq.w{color:#fff;text-shadow:0 0 2px #000,0 0 2px #000,0 2px 4px #000}
+.sq.sel{background:#d4af6a}
+.sq.last{box-shadow:inset 0 0 0 3px #f3dfae}
+.sq.hint{box-shadow:inset 0 0 0 4px #2f8f6b}
+.sq.check{background:#b5493f}
+</style>
+</head>
+<body>
+<div class="top"><a href="./">&larr; INFINITY ARCADE</a><a href="../">STUDIO HOME</a></div>
+<main>
+<h1>Royal Chess</h1>
+<p class="sub">You play white. Full rules: castling, en passant, promotion, checkmate and draws.</p>
+<div class="bar">
+  <select id="level" aria-label="Difficulty"><option value="1">Casual</option><option value="2" selected>Club</option><option value="3">Master</option></select>
+  <select id="promo" aria-label="Promote pawns to"><option value="q">Promote: Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select>
+  <button id="undo">Undo</button><button id="new">New game</button>
+</div>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="board"></div>
+</main>
+<script src="engine.js"></script>
+<script>
+const GLYPH={k:'\u265A',q:'\u265B',r:'\u265C',b:'\u265D',n:'\u265E',p:'\u265F\uFE0E'};
+const NAMES={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
+const $=id=>document.getElementById(id);
+let state,history,selected,last,busy,game=0;
+function reset(){game++;state=Chess.fromFEN(Chess.START);history=[];selected=-1;last=null;busy=false;draw()}
+const key=s=>s.board.join('')+s.white+s.castle+s.ep;
+function verdict(){
+  const moves=Chess.legal(state);
+  if(!moves.length)return Chess.inCheck(state)?(state.white?'Checkmate. The computer wins.':'Checkmate. You win!'):'Stalemate. It is a draw.';
+  if(state.half>=100)return 'Draw by the fifty-move rule.';
+  if(history.filter(h=>key(h.state)===key(state)).length>=2)return 'Draw by repetition.';
+  const rest=state.board.filter(p=>p!=='.'&&p.toLowerCase()!=='k');
+  if(!rest.length||(rest.length===1&&'bn'.includes(rest[0].toLowerCase())))return 'Draw: not enough material to mate.';
+  return null;
+}
+function draw(){
+  const targets=selected<0?[]:Chess.legal(state).filter(m=>m.from===selected).map(m=>m.to);
+  const king=Chess.inCheck(state)?state.board.indexOf(state.white?'K':'k'):-1;
+  $('board').replaceChildren(...state.board.map((p,i)=>{
+    const b=document.createElement('button');
+    const white=p!=='.'&&p===p.toUpperCase();
+    b.className='sq'+(((i>>3)+(i&7))%2?' d':'')+(white?' w':'')+(i===selected?' sel':'')+(last&&(last.from===i||last.to===i)?' last':'')+(targets.includes(i)?' hint':'')+(i===king?' check':'');
+    b.textContent=p==='.'?'':GLYPH[p.toLowerCase()];
+    b.setAttribute('aria-label','abcdefgh'[i&7]+(8-(i>>3))+(p==='.'?'':' '+(white?'white ':'black ')+NAMES[p.toLowerCase()]));
+    b.onclick=()=>click(i);
+    return b;
+  }));
+  $('status').textContent=verdict()||(busy?'The computer is thinking…':(Chess.inCheck(state)?'Check! Your move.':'Your move.'));
+}
+function play(m){history.push({state,last});state=Chess.apply(state,m);last=m;selected=-1}
+function click(i){
+  if(busy||verdict()||!state.white)return;
+  const m=Chess.legal(state).find(x=>x.from===selected&&x.to===i&&(!x.promo||x.promo===$('promo').value));
+  if(!m){const p=state.board[i];selected=p!=='.'&&p===p.toUpperCase()?i:-1;draw();return}
+  play(m);
+  if(verdict()){draw();return}
+  busy=true;draw();
+  const id=game;
+  setTimeout(()=>{
+    if(id!==game)return;
+    const level=+$('level').value;
+    play(Chess.best(state,level,level===1?90:0));
+    busy=false;draw();
+  },60);
+}
+$('new').onclick=reset;
+$('undo').onclick=()=>{
+  if(busy||!history.length)return;
+  do{const h=history.pop();state=h.state;last=h.last}while(!state.white&&history.length);
+  selected=-1;draw();
+};
+reset();
+</script>
+</body>
+</html>

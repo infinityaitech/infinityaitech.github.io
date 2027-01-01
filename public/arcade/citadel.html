@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Citadel Defence | Infinity Arcade</title>
+<link rel="stylesheet" href="arcade.css">
+<style>canvas{width:min(768px,100%);aspect-ratio:3/2}</style>
+</head>
+<body>
+<div class="top"><a href="./">&larr; INFINITY ARCADE</a><a href="../">STUDIO HOME</a></div>
+<main>
+<h1>Citadel Defence</h1>
+<p class="sub">Build towers, survive twenty waves, keep the gate standing.</p>
+<div class="bar">
+  <div class="stat">GOLD<b id="gold"></b></div><div class="stat">LIVES<b id="lives"></b></div><div class="stat">WAVE<b id="wave"></b></div>
+</div>
+<div class="bar" id="shop"></div>
+<canvas id="c" width="768" height="512" aria-label="Tower defence map"></canvas>
+<div class="bar"><button id="next">Send next wave</button><button id="up">Upgrade</button><button id="sell">Sell</button><button id="speed">Speed ×1</button><button id="new">Restart</button></div>
+<p class="help" id="msg" role="status"></p>
+</main>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),T=64;
+const $=id=>document.getElementById(id);
+const PATH=[[-1,1],[3,1],[3,5],[1,5],[1,6],[6,6],[6,2],[9,2],[9,5],[12,5]].map(([x,y])=>({x:x*T+T/2,y:y*T+T/2}));
+const TYPES={
+  archer:{name:'Archer',cost:60,range:135,rate:.55,dmg:11,color:'#d4af6a'},
+  cannon:{name:'Cannon',cost:110,range:115,rate:1.4,dmg:30,splash:55,color:'#e0655a'},
+  frost:{name:'Frost',cost:90,range:110,rate:.9,dmg:5,slow:1.6,color:'#63c9b5'}};
+const blocked=new Set();
+for(let i=1;i<PATH.length;i++){
+  const a=PATH[i-1],b=PATH[i],n=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y))/T;
+  for(let k=0;k<=n;k++)blocked.add(Math.floor((a.x+(b.x-a.x)*k/n)/T)+','+Math.floor((a.y+(b.y-a.y)*k/n)/T));
+}
+let gold,lives,wave,towers,mobs,shots,queue,timer,build='archer',chosen=null,speed=1,state,hover=null;
+function reset(){gold=220;lives=20;wave=0;towers=[];mobs=[];shots=[];queue=0;timer=0;chosen=null;state='idle';say('Pick a tower, then click an open tile.')}
+function say(t){$('msg').textContent=t}
+function send(){
+  if(state!=='idle')return;
+  wave++;queue=wave%5===0?1:8+wave;timer=0;state='wave';say(wave%5===0?'A siege giant approaches!':'Wave '+wave+' marching.');
+}
+function spawn(){
+  const giant=wave%5===0,fast=!giant&&wave%3===0;
+  const hp=(giant?520:38)*Math.pow(1.19,wave-1)*(fast?.7:1);
+  mobs.push({x:PATH[0].x,y:PATH[0].y,seg:1,hp,max:hp,v:giant?38:fast?105:62,r:giant?22:fast?10:13,slow:0,bounty:giant?90+wave*4:6+Math.floor(wave/3),dist:0});
+}
+function damage(m,d){
+  if(m.hp<=0)return;
+  m.hp-=d;if(m.hp<=0)gold+=m.bounty;
+}
+const upCost=t=>Math.round(TYPES[t.k].cost*.8*t.lvl);
+const worth=t=>Math.round(t.spent*.7);
+function update(dt){
+  if(state!=='wave')return;
+  timer-=dt;
+  if(queue>0&&timer<=0){spawn();queue--;timer=.7}
+  for(const m of mobs){
+    m.slow-=dt;
+    let step=m.v*(m.slow>0?.5:1)*dt;
+    while(step>0&&m.seg<PATH.length){
+      const p=PATH[m.seg],d=Math.hypot(p.x-m.x,p.y-m.y);
+      if(d<=step){m.x=p.x;m.y=p.y;step-=d;m.dist+=d;m.seg++}
+      else{m.x+=(p.x-m.x)/d*step;m.y+=(p.y-m.y)/d*step;m.dist+=step;step=0}
+    }
+    if(m.seg>=PATH.length&&m.hp>0){lives-=m.r>20?5:1;m.hp=0}
+  }
+  for(const t of towers){
+    t.cool-=dt;
+    if(t.cool>0)continue;
+    const s=TYPES[t.k],range=s.range+(t.lvl-1)*14;
+    let target=null;
+    for(const m of mobs)if(m.hp>0&&Math.hypot(m.x-t.x,m.y-t.y)<=range&&(!target||m.dist>target.dist))target=m;
+    if(!target)continue;
+    t.cool=s.rate;t.angle=Math.atan2(target.y-t.y,target.x-t.x);
+    shots.push({x:t.x,y:t.y,target,s,dmg:s.dmg*(1+(t.lvl-1)*.75)});
+  }
+  for(const s of shots){
+    const dx=s.target.x-s.x,dy=s.target.y-s.y,d=Math.hypot(dx,dy),step=420*dt;
+    if(d>step){s.x+=dx/d*step;s.y+=dy/d*step;continue}
+    s.done=true;
+    if(s.s.splash){for(const m of mobs)if(Math.hypot(m.x-s.target.x,m.y-s.target.y)<=s.s.splash)damage(m,s.dmg)}
+    else damage(s.target,s.dmg);
+    if(s.s.slow)s.target.slow=s.s.slow;
+  }
+  shots=shots.filter(s=>!s.done);
+  mobs=mobs.filter(m=>m.hp>0);
+  if(lives<=0){lives=0;state='lost';say('The citadel has fallen at wave '+wave+'. Press Restart.')}
+  else if(!queue&&!mobs.length){
+    shots=[];
+    if(wave>=20){state='won';say('Victory! The citadel stands.')}
+    else{state='idle';gold+=20+wave*2;say('Wave cleared. Bonus gold awarded.')}
+  }
+}
+function render(){
+  g.fillStyle='#12150f';g.fillRect(0,0,768,512);
+  g.strokeStyle='#ffffff0a';
+  for(let x=0;x<=768;x+=T){g.beginPath();g.moveTo(x,0);g.lineTo(x,512);g.stroke()}
+  for(let y=0;y<=512;y+=T){g.beginPath();g.moveTo(0,y);g.lineTo(768,y);g.stroke()}
+  g.lineJoin=g.lineCap='round';
+  for(const [w,col] of [[46,'#5a4a2e'],[36,'#8b7a55']]){g.lineWidth=w;g.strokeStyle=col;g.beginPath();PATH.forEach((p,i)=>g[i?'lineTo':'moveTo'](p.x,p.y));g.stroke()}
+  g.fillStyle='#d4af6a';g.fillRect(736,290,32,76);
+  if(hover&&!blocked.has(hover.k)&&!towers.some(t=>t.key===hover.k)&&state!=='lost'){
+    g.fillStyle='#d4af6a33';g.fillRect(hover.x-T/2,hover.y-T/2,T,T);
+    g.strokeStyle='#d4af6a66';g.lineWidth=1;g.beginPath();g.arc(hover.x,hover.y,TYPES[build].range,0,7);g.stroke();
+  }
+  for(const t of towers){
+    const s=TYPES[t.k];
+    g.fillStyle='#24221d';g.fillRect(t.x-24,t.y-24,48,48);
+    g.strokeStyle=t===chosen?'#fff':s.color;g.lineWidth=2;g.strokeRect(t.x-24,t.y-24,48,48);
+    g.fillStyle=s.color;g.beginPath();g.arc(t.x,t.y,13,0,7);g.fill();
+    g.strokeStyle=s.color;g.lineWidth=6;g.beginPath();g.moveTo(t.x,t.y);g.lineTo(t.x+Math.cos(t.angle)*24,t.y+Math.sin(t.angle)*24);g.stroke();
+    g.fillStyle='#fff';for(let i=0;i<t.lvl;i++)g.fillRect(t.x-20+i*8,t.y+16,5,5);
+    if(t===chosen){g.strokeStyle='#ffffff55';g.lineWidth=1;g.beginPath();g.arc(t.x,t.y,s.range+(t.lvl-1)*14,0,7);g.stroke()}
+  }
+  for(const m of mobs){
+    g.fillStyle=m.slow>0?'#7fd8e8':'#b5493f';g.beginPath();g.arc(m.x,m.y,m.r,0,7);g.fill();
+    g.fillStyle='#000';g.fillRect(m.x-16,m.y-m.r-9,32,4);g.fillStyle='#8fe08a';g.fillRect(m.x-16,m.y-m.r-9,32*Math.max(0,m.hp)/m.max,4);
+  }
+  for(const s of shots){g.fillStyle=s.s.color;g.beginPath();g.arc(s.x,s.y,s.s.splash?6:3.5,0,7);g.fill()}
+}
+function hud(){
+  $('gold').textContent=gold;$('lives').textContent=lives;$('wave').textContent=wave+' / 20';
+  $('next').disabled=state!=='idle';
+  const can=chosen&&state!=='lost'&&state!=='won';
+  $('up').disabled=!can||chosen.lvl>=4||gold<upCost(chosen);
+  $('up').textContent=chosen&&chosen.lvl<4?'Upgrade ('+upCost(chosen)+')':'Upgrade';
+  $('sell').disabled=!can;$('sell').textContent=chosen?'Sell (+'+worth(chosen)+')':'Sell';
+  for(const b of $('shop').children)b.classList.toggle('on',b.dataset.k===build);
+}
+for(const [k,s] of Object.entries(TYPES)){
+  const b=document.createElement('button');b.dataset.k=k;b.textContent=s.name+' · '+s.cost;
+  b.onclick=()=>{build=k;chosen=null};$('shop').append(b);
+}
+const tile=e=>{const r=c.getBoundingClientRect(),cx=Math.floor((e.clientX-r.left)*768/r.width/T),cy=Math.floor((e.clientY-r.top)*512/r.height/T);return{k:cx+','+cy,x:cx*T+T/2,y:cy*T+T/2}};
+c.onpointermove=e=>hover=tile(e);
+c.onpointerleave=()=>hover=null;
+c.onclick=e=>{
+  if(state==='lost'||state==='won')return;
+  const p=tile(e),found=towers.find(t=>t.key===p.k);
+  if(found){chosen=found;return}
+  chosen=null;
+  if(blocked.has(p.k))return say('You cannot build on the road.');
+  if(gold<TYPES[build].cost)return say('Not enough gold.');
+  gold-=TYPES[build].cost;towers.push({k:build,key:p.k,x:p.x,y:p.y,lvl:1,cool:0,angle:0,spent:TYPES[build].cost});
+};
+$('next').onclick=send;
+$('up').onclick=()=>{if(!chosen||gold<upCost(chosen)||chosen.lvl>=4)return;const n=upCost(chosen);gold-=n;chosen.spent+=n;chosen.lvl++};
+$('sell').onclick=()=>{if(!chosen)return;gold+=worth(chosen);towers=towers.filter(t=>t!==chosen);chosen=null};
+$('speed').onclick=()=>{speed=speed%3+1;$('speed').textContent='Speed ×'+speed};
+$('new').onclick=reset;
+let prev=performance.now();
+function loop(now){
+  const dt=Math.min(.033,(now-prev)/1000);prev=now;
+  for(let i=0;i<speed;i++)update(dt);
+  render();hud();requestAnimationFrame(loop);
+}
+reset();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
